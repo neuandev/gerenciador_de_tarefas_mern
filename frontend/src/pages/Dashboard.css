@@ -311,3 +311,65 @@
 
 /* Prioridades e prazos das tarefas */
 .priority-filter{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;white-space:nowrap}.priority-filter select{border:1px solid var(--border);border-radius:6px;padding:7px 9px;background:var(--panel-bg);color:var(--text);font-size:12px}.task-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px}.priority-tag,.due-date-tag{display:inline-flex;align-items:center;border-radius:5px;padding:3px 7px;font-size:10px;font-weight:600;text-transform:capitalize;background:var(--panel-raised);color:var(--muted)}.priority-baixa{color:#65b98a;background:rgba(101,185,138,.12)}.priority-média{color:var(--muted)}.priority-alta{color:#e5a94e;background:rgba(229,169,78,.13)}.priority-urgente{color:#f07878;background:rgba(240,120,120,.14)}.due-date-tag{font-weight:500}.due-date-tag.overdue{color:#f07878;background:rgba(240,120,120,.14)}.task-modal input[type=date]{color-scheme:dark}:root[data-theme="light"] .task-modal input[type=date]{color-scheme:light}@media(max-width:760px){.priority-filter{font-size:11px}.priority-filter select{padding:7px 5px}}
+
+
+/* Correção do modal de tarefas: sobreposição e rolagem em telas menores */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 16px;
+  isolation: isolate;
+}
+
+.task-modal {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  min-height: 0;
+  margin: auto;
+}
+
+.task-modal > header {
+  flex: 0 0 auto;
+}
+
+.task-modal > form {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.task-modal form footer {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 600px) {
+  .modal-backdrop {
+    align-items: flex-start;
+    padding: 10px;
+  }
+
+  .task-modal {
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    border-radius: 10px;
+  }
+
+  .task-modal > header {
+    padding: 17px 18px 14px;
+  }
+
+  .task-modal > form {
+    padding: 17px 18px 19px;
+  }
+}
