@@ -2,9 +2,17 @@ const mongoose = require("mongoose");
 const Task = require("../models/Task");
 const Dashboard = require("../models/Dashboard");
 
+const VALID_PRIORITIES = ["baixa", "média", "alta", "urgente"];
+const isValidDueDate = (value) => {
+  if (value === undefined || value === null || value === "") return true;
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
+
 const createTask = async (req, res) => {
   try {
-    const { title, description, status, dashboardId } = req.body;
+    const { title, description, status, dashboardId, priority, dueDate } = req.body;
 
     if (!title || typeof title !== "string" || !title.trim()) {
       return res.status(400).json({
@@ -45,6 +53,13 @@ const createTask = async (req, res) => {
       });
     }
 
+    if (priority !== undefined && !VALID_PRIORITIES.includes(priority)) {
+      return res.status(400).json({ message: "Prioridade inválida." });
+    }
+    if (!isValidDueDate(dueDate)) {
+      return res.status(400).json({ message: "A data limite deve estar no formato AAAA-MM-DD e ser válida." });
+    }
+
     let dashboard;
     if (dashboardId !== undefined) {
       if (!mongoose.Types.ObjectId.isValid(dashboardId)) {
@@ -61,6 +76,8 @@ const createTask = async (req, res) => {
       title: title.trim(),
       description: description ? description.trim() : "",
       status: status || "pendente",
+      priority: priority || "média",
+      dueDate: dueDate ? new Date(`${dueDate}T00:00:00.000Z`) : null,
       user: req.userId,
       dashboard: dashboard._id,
       position: lastTask ? lastTask.position + 1 : 0,
@@ -101,7 +118,7 @@ const getTasks = async (req, res) => {
 
 const updateTask = async (req, res) => {
   try {
-    const { title, description, status } = req.body;
+    const { title, description, status, priority, dueDate } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({
@@ -147,16 +164,27 @@ const updateTask = async (req, res) => {
       });
     }
 
+    if (priority !== undefined && !VALID_PRIORITIES.includes(priority)) {
+      return res.status(400).json({ message: "Prioridade inválida." });
+    }
+    if (!isValidDueDate(dueDate)) {
+      return res.status(400).json({ message: "A data limite deve estar no formato AAAA-MM-DD e ser válida." });
+    }
+
+    const updates = {
+      title: title.trim(),
+      description: description ? description.trim() : "",
+      status,
+    };
+    if (priority !== undefined) updates.priority = priority;
+    if (dueDate !== undefined) updates.dueDate = dueDate ? new Date(`${dueDate}T00:00:00.000Z`) : null;
+
     const task = await Task.findOneAndUpdate(
       {
         _id: req.params.id,
         user: req.userId,
       },
-      {
-        title: title.trim(),
-        description: description ? description.trim() : "",
-        status,
-      },
+      updates,
       {
         new: true,
         runValidators: true,
