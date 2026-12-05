@@ -112,11 +112,11 @@ docker compose ps
 ```
 
 Por padrão, o Compose disponibiliza:
-- Frontend: http://localhost:5173
+- Frontend: http://localhost:5174
 - API: http://localhost:3000
 - MongoDB: acessível ao backend pela rede interna Docker em `mongodb://mongo:27017/trabalho_final`; a porta do banco não é publicada no host pelo Compose padrão.
 
-Se a porta 5173 já estiver ocupada, ajuste a porta publicada do serviço frontend no `docker-compose.yml` local (por exemplo, `5174:80`) e acesse a porta escolhida. Não é necessário alterar a porta interna 80 do contêiner.
+Se a porta 5174 já estiver ocupada, ajuste a porta publicada do serviço frontend no `docker-compose.yml` local (por exemplo, `5175:80`) e acesse a porta escolhida. Não é necessário alterar a porta interna 80 do contêiner.
 
 Para acompanhar os logs:
 
