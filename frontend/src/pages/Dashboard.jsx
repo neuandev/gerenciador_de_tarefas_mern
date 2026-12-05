@@ -47,6 +47,7 @@ export default function Dashboard() {
   const [iconPickerTab, setIconPickerTab] = useState("emoji");
   const [iconSearch, setIconSearch] = useState("");
   const [draggedId, setDraggedId] = useState("");
+  const [dragOverColumn, setDragOverColumn] = useState("");
   const activeDashboard = dashboards.find((d) => d._id === activeDashboardId) || null;
   const isDark = theme === "dark";
 
@@ -173,6 +174,33 @@ export default function Dashboard() {
       setError(e.response?.data?.message || "Não foi possível salvar a ordem das tarefas.");
     }
   };
+  const moveTaskToColumn = async (column) => {
+    if (!draggedId || !canReorderTasks) return;
+    const task = tasks.find((item) => item._id === draggedId);
+    if (!task || task.status === column) {
+      setDraggedId("");
+      setDragOverColumn("");
+      return;
+    }
+
+    const previousTasks = tasks;
+    const updatedTask = { ...task, status: column };
+    setTasks((old) => old.map((item) => item._id === task._id ? updatedTask : item));
+    setDraggedId("");
+    setDragOverColumn("");
+    setNotice("");
+
+    try {
+      await api.put(`/tasks/${task._id}`, {
+        title: task.title,
+        description: task.description || "",
+        status: column,
+      });
+    } catch (e) {
+      setTasks(previousTasks);
+      setError(e.response?.data?.message || "Não foi possível mover a tarefa.");
+    }
+  };
   const filteredTasks = useMemo(() => tasks.filter((t) => (t.title || "").toLowerCase().includes(search.toLowerCase().trim())).filter((t) => statusFilter === "todos" || t.status === statusFilter).filter((t) => priorityFilter === "todas" || (t.priority || "média") === priorityFilter).sort((a, b) => (a.position ?? 0) - (b.position ?? 0)), [tasks, search, statusFilter, priorityFilter]);
   const canReorderTasks = !search.trim() && statusFilter === "todos" && priorityFilter === "todas";
   const total = tasks.length; const done = tasks.filter((t) => t.status === "concluída").length; const pending = total - done;
@@ -207,9 +235,23 @@ export default function Dashboard() {
         {viewMode === "kanban" && <section className="kanban-board" aria-label="Quadro Kanban">
           {["pendente", "em andamento", "concluída"].map((column) => {
             const columnTasks = filteredTasks.filter((task) => task.status === column);
-            return <div className="kanban-column" key={column} onDragOver={(e) => e.preventDefault()} onDrop={async () => { if (!draggedId) return; const task = tasks.find((item) => item._id === draggedId); if (!task) return; const next = column; try { await api.put(`/tasks/${task._id}`, { title: task.title, description: task.description || "", status: next }); setTasks((old) => old.map((item) => item._id === task._id ? { ...item, status: next } : item)); } catch (e) { setError(e.response?.data?.message || "Não foi possível mover a tarefa."); } setDraggedId(""); }}>
+            const isDropTarget = dragOverColumn === column && Boolean(draggedId);
+            return <div
+              className={`kanban-column ${isDropTarget ? "is-drop-target" : ""}`}
+              key={column}
+              onDragOver={(e) => { if (!canReorderTasks || !draggedId) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; setDragOverColumn(column); }}
+              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOverColumn(""); }}
+              onDrop={(e) => { e.preventDefault(); moveTaskToColumn(column); }}
+            >
               <header><strong>{column === "pendente" ? "A fazer" : column === "em andamento" ? "Em andamento" : "Concluídas"}</strong><span>{columnTasks.length}</span></header>
-              {columnTasks.map((task) => <article className="kanban-task" key={task._id} draggable={canReorderTasks} onDragStart={() => setDraggedId(task._id)}><button className="kanban-task-title" onClick={() => openEditTask(task)}>{task.title}</button>{task.description && <p>{task.description}</p>}<footer><span>{task.priority || "média"}{task.dueDate ? ` · ${new Date(task.dueDate).toLocaleDateString("pt-BR", { timeZone: "UTC" })}` : ""}</span><button onClick={() => deleteTask(task)} aria-label={`Excluir ${task.title}`}>×</button></footer></article>)}
+              {columnTasks.map((task) => <article
+                className={`kanban-task ${draggedId === task._id ? "is-dragging" : ""}`}
+                key={task._id}
+                draggable={canReorderTasks}
+                aria-grabbed={draggedId === task._id}
+                onDragStart={(e) => { if (!canReorderTasks) { e.preventDefault(); return; } e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", task._id); setDraggedId(task._id); }}
+                onDragEnd={() => { setDraggedId(""); setDragOverColumn(""); }}
+              ><button className="kanban-task-title" onClick={() => openEditTask(task)}>{task.title}</button>{task.description && <p>{task.description}</p>}<footer><span>{task.priority || "média"}{task.dueDate ? ` · ${new Date(task.dueDate).toLocaleDateString("pt-BR", { timeZone: "UTC" })}` : ""}</span><button onClick={() => deleteTask(task)} aria-label={`Excluir ${task.title}`}>×</button></footer></article>)}
               <button className="kanban-add" onClick={openNewTask}>＋ Adicionar tarefa</button>
             </div>;
           })}
