@@ -123,10 +123,12 @@ test("API: autenticação, perfil, dashboards e CRUD de tarefas", { timeout: 60_
     await t.test("cria, lista, edita e reordena tarefas", async () => {
       const created = await request("/tasks", {
         method: "POST", token,
-        body: { title: "Primeira tarefa de teste", description: "Descrição inicial", dashboardId },
+        body: { title: "Primeira tarefa de teste", description: "Descrição inicial", dashboardId, priority: "alta", dueDate: "2026-12-12" },
       });
       assert.equal(created.status, 201);
       firstTaskId = created.data._id;
+      assert.equal(created.data.priority, "alta");
+      assert.equal(new Date(created.data.dueDate).toISOString().slice(0, 10), "2026-12-12");
 
       const createdSecond = await request("/tasks", {
         method: "POST", token,
@@ -134,6 +136,8 @@ test("API: autenticação, perfil, dashboards e CRUD de tarefas", { timeout: 60_
       });
       assert.equal(createdSecond.status, 201);
       secondTaskId = createdSecond.data._id;
+      assert.equal(createdSecond.data.priority, "média");
+      assert.equal(createdSecond.data.dueDate, null);
 
       const listed = await request(`/tasks?dashboardId=${dashboardId}`, { token });
       assert.equal(listed.status, 200);
@@ -145,6 +149,16 @@ test("API: autenticação, perfil, dashboards e CRUD de tarefas", { timeout: 60_
       });
       assert.equal(updated.status, 200);
       assert.equal(updated.data.status, "concluída");
+      assert.equal(updated.data.priority, "alta", "edições antigas devem preservar a prioridade");
+      assert.equal(new Date(updated.data.dueDate).toISOString().slice(0, 10), "2026-12-12", "edições antigas devem preservar o prazo");
+
+      const priorityUpdated = await request(`/tasks/${firstTaskId}`, {
+        method: "PUT", token,
+        body: { title: "Primeira tarefa atualizada", description: "Descrição atualizada", status: "concluída", priority: "urgente", dueDate: "2026-12-20" },
+      });
+      assert.equal(priorityUpdated.status, 200);
+      assert.equal(priorityUpdated.data.priority, "urgente");
+      assert.equal(new Date(priorityUpdated.data.dueDate).toISOString().slice(0, 10), "2026-12-20");
 
       const reordered = await request("/tasks/reorder", {
         method: "PATCH", token, body: { dashboardId, taskIds: [secondTaskId, firstTaskId] },
@@ -155,6 +169,12 @@ test("API: autenticação, perfil, dashboards e CRUD de tarefas", { timeout: 60_
     await t.test("rejeita dados inválidos e IDs malformados", async () => {
       assert.equal((await request("/tasks", {
         method: "POST", token, body: { title: "   ", dashboardId },
+      })).status, 400);
+      assert.equal((await request("/tasks", {
+        method: "POST", token, body: { title: "Prioridade inválida", dashboardId, priority: "crítica" },
+      })).status, 400);
+      assert.equal((await request("/tasks", {
+        method: "POST", token, body: { title: "Data inválida", dashboardId, dueDate: "2026-02-30" },
       })).status, 400);
       assert.equal((await request("/tasks/not-an-object-id", {
         method: "PUT", token, body: { title: "Título", status: "pendente" },
