@@ -6,6 +6,11 @@ Aplicação web de gerenciamento de tarefas desenvolvida com a stack MERN (Mongo
 
 Projeto acadêmico desenvolvido para aplicar conceitos de desenvolvimento web, construção de APIs REST, autenticação, persistência de dados, componentização e conteinerização.
 
+## Integrantes
+
+- **Neuan Sampaio** — GitHub: [@neuandev](https://github.com/neuandev)
+- **Julio Henrique Rodrigues Fernandes** — Matrícula: 2024010001 — E-mail institucional: 2024010001@unicatolicaquixada.edu.br — GitHub: [@2024010001](https://github.com/2024010001)
+
 ## Funcionalidades
 
 ### Usuários e segurança
@@ -61,6 +66,7 @@ gerenciador_de_tarefas_mern/
 │   ├── src/
 │   └── package.json
 ├── docker-compose.yml
+├── .gitignore
 └── README.md
 ```
 
@@ -174,7 +180,7 @@ Ela utiliza componentes React reutilizáveis e dados simulados locais para demon
 
 ## Segurança e contribuição
 
-- Nunca versione `backend/.env`, tokens, senhas ou credenciais.
+- Nunca versione `backend/.env`, `frontend/.env`, tokens, senhas ou credenciais.
 - Utilize `backend/.env.example` apenas como modelo, sem segredos reais.
 - Antes de integrar alterações à branch principal, execute os testes e valide o build do frontend.
 - Prefira branches de funcionalidade e Pull Requests para revisar mudanças.
