@@ -2,17 +2,18 @@ const mongoose = require("mongoose");
 const Dashboard = require("../models/Dashboard");
 const Task = require("../models/Task");
 
-function isValidCoverUrl(value) {
-  if (value === "") return true;
-  if (typeof value !== "string" || value.length > 2000) return false;
+function normalizeCoverUrl(value) {
+  if (value === "") return "";
+  if (typeof value !== "string" || value.length > 2000) return null;
   try {
     const url = new URL(value);
-    return ["http:", "https:"].includes(url.protocol) &&
-      Boolean(url.hostname) &&
-      !url.username &&
-      !url.password;
+    if (!["http:", "https:"].includes(url.protocol) ||
+        !url.hostname ||
+        url.username ||
+        url.password) return null;
+    return url.href;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -68,7 +69,8 @@ const createDashboard = async (req, res) => {
     if (name.trim().length > 80) {
       return res.status(400).json({ message: "O nome do dashboard deve ter no máximo 80 caracteres." });
     }
-    if (coverUrl !== undefined && !isValidCoverUrl(coverUrl)) {
+    const normalizedCoverUrl = coverUrl === undefined ? "" : normalizeCoverUrl(coverUrl);
+    if (normalizedCoverUrl === null) {
       return res.status(400).json({ message: "A capa deve usar uma URL HTTP ou HTTPS válida de até 2000 caracteres." });
     }
     if (icon !== undefined && !isValidDashboardIcon(icon)) {
@@ -78,7 +80,7 @@ const createDashboard = async (req, res) => {
     const dashboard = await Dashboard.create({
       name: name.trim(),
       owner: req.userId,
-      coverUrl: coverUrl || "",
+      coverUrl: normalizedCoverUrl,
       icon: icon ?? "📄",
       position: count,
     });
@@ -109,10 +111,11 @@ const updateDashboard = async (req, res) => {
       dashboard.name = name.trim();
     }
     if (coverUrl !== undefined) {
-      if (!isValidCoverUrl(coverUrl)) {
+      const normalizedCoverUrl = normalizeCoverUrl(coverUrl);
+      if (normalizedCoverUrl === null) {
         return res.status(400).json({ message: "A capa deve usar uma URL HTTP ou HTTPS válida de até 2000 caracteres." });
       }
-      dashboard.coverUrl = coverUrl;
+      dashboard.coverUrl = normalizedCoverUrl;
     }
     if (icon !== undefined) {
       if (!isValidDashboardIcon(icon)) {
