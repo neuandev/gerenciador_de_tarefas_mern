@@ -1,6 +1,7 @@
-const windows = new Map();
-
 function createRateLimiter({ windowMs, max, message }) {
+  // Cada limitador precisa manter sua própria janela: login e cadastro
+  // não devem compartilhar contadores apenas por usarem o mesmo IP.
+  const windows = new Map();
   let requestsSinceCleanup = 0;
 
   return (req, res, next) => {
