@@ -100,6 +100,18 @@ test("API: autenticação, perfil, dashboards e CRUD de tarefas", { timeout: 60_
       assert.equal(created.status, 201);
       dashboardId = created.data.dashboard._id;
 
+      assert.equal((await request("/dashboards", {
+        method: "POST", token, body: { name: "Capa inválida", coverUrl: "javascript:alert(1)" },
+      })).status, 400);
+      assert.equal((await request(`/dashboards/${dashboardId}`, {
+        method: "PATCH", token, body: { coverUrl: "data:image/svg+xml,<svg></svg>" },
+      })).status, 400);
+      const coverUpdated = await request(`/dashboards/${dashboardId}`, {
+        method: "PATCH", token, body: { coverUrl: "https://images.example.test/cover.jpg" },
+      });
+      assert.equal(coverUpdated.status, 200);
+      assert.equal(coverUpdated.data.dashboard.coverUrl, "https://images.example.test/cover.jpg");
+
       const updated = await request(`/dashboards/${dashboardId}`, {
         method: "PATCH", token, body: { name: "Dashboard de Teste Atualizado", isFavorite: true },
       });
@@ -107,12 +119,18 @@ test("API: autenticação, perfil, dashboards e CRUD de tarefas", { timeout: 60_
       assert.equal(updated.data.dashboard.name, "Dashboard de Teste Atualizado");
       assert.equal(updated.data.dashboard.isFavorite, true);
 
-      const imageDataUrl = `data:image/png;base64,${"A".repeat(120_000)}`;
+      const imageDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/WZcAAAAASUVORK5CYII=";
       const iconUpdated = await request(`/dashboards/${dashboardId}`, {
         method: "PATCH", token, body: { icon: imageDataUrl },
       });
       assert.equal(iconUpdated.status, 200);
       assert.equal(iconUpdated.data.dashboard.icon, imageDataUrl);
+      assert.equal((await request(`/dashboards/${dashboardId}`, {
+        method: "PATCH", token, body: { icon: "data:image/svg+xml;base64,PHN2Zz4=" },
+      })).status, 400);
+      assert.equal((await request(`/dashboards/${dashboardId}`, {
+        method: "PATCH", token, body: { icon: "data:image/png;base64,PHN2Zz4=" },
+      })).status, 400);
 
       const duplicated = await request(`/dashboards/${dashboardId}/duplicate`, { method: "POST", token });
       assert.equal(duplicated.status, 201);

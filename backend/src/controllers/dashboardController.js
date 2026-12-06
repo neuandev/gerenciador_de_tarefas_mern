@@ -2,6 +2,41 @@ const mongoose = require("mongoose");
 const Dashboard = require("../models/Dashboard");
 const Task = require("../models/Task");
 
+function normalizeCoverUrl(value) {
+  if (value === "") return "";
+  if (typeof value !== "string" || value.length > 2000) return null;
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol) ||
+        !url.hostname ||
+        url.username ||
+        url.password) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function isValidDashboardIcon(value) {
+  if (typeof value !== "string" || value.length > 1400000) return false;
+  if (value === "" || !value.startsWith("data:")) return value.length <= 32;
+
+  const match = value.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) return false;
+
+  const bytes = Buffer.from(match[2], "base64");
+  if (bytes.length === 0 || bytes.length > 1024 * 1024) return false;
+
+  if (match[1] === "png") {
+    return bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  }
+  if (match[1] === "jpeg") {
+    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  return bytes.toString("ascii", 0, 4) === "RIFF" &&
+    bytes.toString("ascii", 8, 12) === "WEBP";
+}
+
 async function ensureDefaultDashboard(userId) {
   let dashboard = await Dashboard.findOne({ owner: userId, name: "Geral", isArchived: false });
   if (!dashboard) {
@@ -34,17 +69,18 @@ const createDashboard = async (req, res) => {
     if (name.trim().length > 80) {
       return res.status(400).json({ message: "O nome do dashboard deve ter no máximo 80 caracteres." });
     }
-    if (coverUrl !== undefined && (typeof coverUrl !== "string" || coverUrl.length > 2000)) {
-      return res.status(400).json({ message: "A capa deve ser um texto de até 2000 caracteres." });
+    const normalizedCoverUrl = coverUrl === undefined ? "" : normalizeCoverUrl(coverUrl);
+    if (normalizedCoverUrl === null) {
+      return res.status(400).json({ message: "A capa deve usar uma URL HTTP ou HTTPS válida de até 2000 caracteres." });
     }
-    if (icon !== undefined && (typeof icon !== "string" || icon.length > 1400000)) {
-      return res.status(400).json({ message: "O ícone deve ser um texto de até 1 MB." });
+    if (icon !== undefined && !isValidDashboardIcon(icon)) {
+      return res.status(400).json({ message: "O ícone deve ser um emoji/ícone curto ou uma imagem PNG, JPEG ou WEBP válida de até 1 MB." });
     }
     const count = await Dashboard.countDocuments({ owner: req.userId, isArchived: false });
     const dashboard = await Dashboard.create({
       name: name.trim(),
       owner: req.userId,
-      coverUrl: coverUrl || "",
+      coverUrl: normalizedCoverUrl,
       icon: icon ?? "📄",
       position: count,
     });
@@ -75,14 +111,15 @@ const updateDashboard = async (req, res) => {
       dashboard.name = name.trim();
     }
     if (coverUrl !== undefined) {
-      if (typeof coverUrl !== "string" || coverUrl.length > 2000) {
-        return res.status(400).json({ message: "A capa deve ser um texto de até 2000 caracteres." });
+      const normalizedCoverUrl = normalizeCoverUrl(coverUrl);
+      if (normalizedCoverUrl === null) {
+        return res.status(400).json({ message: "A capa deve usar uma URL HTTP ou HTTPS válida de até 2000 caracteres." });
       }
-      dashboard.coverUrl = coverUrl;
+      dashboard.coverUrl = normalizedCoverUrl;
     }
     if (icon !== undefined) {
-      if (typeof icon !== "string" || icon.length > 1400000) {
-        return res.status(400).json({ message: "O ícone deve ser um texto de até 1 MB." });
+      if (!isValidDashboardIcon(icon)) {
+        return res.status(400).json({ message: "O ícone deve ser um emoji/ícone curto ou uma imagem PNG, JPEG ou WEBP válida de até 1 MB." });
       }
       dashboard.icon = icon;
     }

@@ -61,7 +61,7 @@ jobs:
       - name: Verificar API e frontend
         run: |
           curl --fail --retry 10 --retry-delay 3 http://localhost:3000/api
-          curl --fail --retry 10 --retry-delay 3 http://localhost:5173/
+          curl --fail --retry 10 --retry-delay 3 http://localhost:5174/
 
       - name: Executar testes automatizados de integração da API
         run: docker compose exec -T backend npm test
