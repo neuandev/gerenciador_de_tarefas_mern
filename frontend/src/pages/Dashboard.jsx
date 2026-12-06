@@ -128,7 +128,7 @@ export default function Dashboard() {
   const uploadDashboardIcon = (event, dashboard) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setError("Selecione um arquivo de imagem."); event.target.value = ""; return; }
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) { setError("Selecione uma imagem PNG, JPEG ou WEBP."); event.target.value = ""; return; }
     if (file.size > 1024 * 1024) { setError("A imagem deve ter no máximo 1 MB."); event.target.value = ""; return; }
     const reader = new FileReader();
     reader.onload = () => updateDashboardIcon(dashboard, String(reader.result || ""));
@@ -270,7 +270,7 @@ export default function Dashboard() {
     {iconPickerDashboard && <div className="icon-picker-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setIconPickerDashboard(null); }}>
       <section className="icon-picker" role="dialog" aria-modal="true" aria-label="Escolher ícone do dashboard">
         <header className="icon-picker-header"><strong>Personalizar ícone</strong><button type="button" onClick={() => setIconPickerDashboard(null)} aria-label="Fechar">×</button></header>
-        <div className="icon-picker-tabs"><button className={iconPickerTab === "emoji" ? "active" : ""} onClick={() => setIconPickerTab("emoji")}>Emoji</button><button className={iconPickerTab === "icons" ? "active" : ""} onClick={() => setIconPickerTab("icons")}>Ícones</button><label className={`upload-icon-tab ${iconPickerTab === "upload" ? "active" : ""}`}>Fazer upload<input type="file" accept="image/*" onChange={(e) => uploadDashboardIcon(e, iconPickerDashboard)} /></label><button className="remove-icon" onClick={() => updateDashboardIcon(iconPickerDashboard, "")}>Remover</button></div>
+        <div className="icon-picker-tabs"><button className={iconPickerTab === "emoji" ? "active" : ""} onClick={() => setIconPickerTab("emoji")}>Emoji</button><button className={iconPickerTab === "icons" ? "active" : ""} onClick={() => setIconPickerTab("icons")}>Ícones</button><label className={`upload-icon-tab ${iconPickerTab === "upload" ? "active" : ""}`}>Fazer upload<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => uploadDashboardIcon(e, iconPickerDashboard)} /></label><button className="remove-icon" onClick={() => updateDashboardIcon(iconPickerDashboard, "")}>Remover</button></div>
         <label className="icon-picker-search"><span>⌕</span><input value={iconSearch} onChange={(e) => setIconSearch(e.target.value)} placeholder={iconPickerTab === "emoji" ? "Buscar emoji…" : "Buscar ícone…"} autoFocus /></label>
         {iconPickerTab === "upload" ? <div className="icon-upload-hint">Escolha uma imagem no botão “Fazer upload”. PNG, JPG ou WEBP, até 1 MB.</div> : <div className="icon-picker-grid">{(iconPickerTab === "emoji" ? emojiOptions : iconOptions).filter((item) => !iconSearch || item.toLocaleLowerCase().includes(iconSearch.toLocaleLowerCase())).map((item, i) => <button key={`${item}-${i}`} type="button" onClick={() => updateDashboardIcon(iconPickerDashboard, item)} title={`Usar ${item}`}>{item}</button>)}{(iconPickerTab === "emoji" ? emojiOptions : iconOptions).filter((item) => !iconSearch || item.toLocaleLowerCase().includes(iconSearch.toLocaleLowerCase())).length === 0 && <p className="icon-picker-empty">Nenhum resultado encontrado.</p>}</div>}
         <footer>O ícone será salvo neste dashboard.</footer>
